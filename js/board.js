@@ -1,6 +1,6 @@
 // SVG view of a board: draws dots, clues and marks, and turns pointer input
 // into actions. Works for any planar grid.
-import { EMPTY, LINE, CROSS } from './game.js?v=13';
+import { EMPTY, LINE, CROSS } from './game.js?v=15';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const PAD = 0.6; // margin around the board, in edge lengths

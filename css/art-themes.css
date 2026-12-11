@@ -11,7 +11,23 @@
   --l3: #a47550;
   --l4: #815738;
   --l5: #623c28;
+}
 
+:root[data-theme="garden"] {
+  --artwork: url("../img/garden.jpg");
+  --paper: 230 234 216;
+  --panel: 246 247 234;
+  --text: 30 47 38;
+  --secondary: 71 85 61;
+  --selection: 54 105 83;
+  --l1: #b1c4a0;
+  --l2: #96b289;
+  --l3: #76966d;
+  --l4: #577955;
+  --l5: #385640;
+}
+
+:root:is([data-theme="roma"], [data-theme="garden"]) {
   --bg: rgb(var(--paper));
   --surface: rgb(var(--panel));
   --ink: rgb(var(--text));
@@ -31,21 +47,31 @@
   color-scheme: light;
 }
 
-:root[data-theme="roma"] body {
+:root:is([data-theme="roma"], [data-theme="garden"]) body {
   isolation: isolate;
 }
 
-:root[data-theme="roma"] body::before {
+:root:is([data-theme="roma"], [data-theme="garden"]) body::before {
   content: "";
   position: fixed;
+  z-index: -1;
+  pointer-events: none;
+}
+
+:root[data-theme="roma"] body::before {
   inset: auto auto 0 0;
   width: 100%;
   aspect-ratio: 1920 / 1422;
-  z-index: -1;
   background:
     radial-gradient(ellipse at center, rgb(var(--paper) / 0.89) 18%, rgb(var(--paper) / 0.67)),
     var(--artwork) center bottom / 100% auto no-repeat;
-  pointer-events: none;
+}
+
+:root[data-theme="garden"] body::before {
+  inset: 0;
+  background:
+    radial-gradient(ellipse at center, rgb(var(--paper) / 0.87) 20%, rgb(var(--paper) / 0.64)),
+    var(--artwork) 46% center / cover no-repeat;
 }
 
 /* Fade the top edge where the print fits entirely below it. */

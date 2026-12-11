@@ -1,7 +1,7 @@
 // Draws docs/difficulty.html from docs/tiers.js: the staircase of tiers per
 // level, then one card per tier with its examples (checked by the solver).
 // The head script sets the language for the selected theme.
-import { LEVELS, TIERS, EXAMPLES, analyse } from './tiers.js?v=13';
+import { LEVELS, TIERS, EXAMPLES, analyse } from './tiers.js?v=15';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const PAD = 0.62; // room around the dots of a mini board
@@ -105,6 +105,38 @@ const STRINGS = {
     chainNote: 'Schema. L’ipotesi porta a una contraddizione, quindi il lato va segnato con una ×. Ogni passaggio riguarda un lato o una casella e deriva da un numero, da un punto, da un lato con le due caselle adiacenti o dall’anello. La catena può proseguire per quanti passaggi servono, alternando linee e colori. Il risolutore esamina insieme tutte le catene sulla griglia con 2-SAT.',
     trial: ['Le tecniche 1–9 si fermano', 'ipotesi: questo lato è una linea', 'applica le tecniche 1–9', 'contraddizione', 'segna il lato con una × e continua'],
     trialNote: 'Schema. Se un’ipotesi non basta per proseguire, se ne aggiungono altre e si torna indietro quando serve (backtracking). I rompicapi di questo livello richiedono almeno un’ipotesi. Il generatore verifica anche che la soluzione sia unica.',
+  },
+  nl: {
+    docTitle: 'Slitherlink · Technieken per moeilijkheidsgraad',
+    brand: 'Slitherlink',
+    back: 'Terug naar het spel',
+    title: 'Technieken per moeilijkheidsgraad',
+    lead: 'Elk niveau voegt <strong>technieken</strong> toe aan die van de makkelijkere niveaus. De moeilijkheidsgraad van een puzzel is het makkelijkste niveau waarmee je hem helemaal kunt oplossen. De generator bewaart alleen puzzels waarop het vorige niveau vastloopt.',
+    schemaTitle: 'Beschikbare technieken per niveau',
+    stairsAria: 'Technieken die elk moeilijkheidsniveau gebruikt',
+    stairsNote: 'Lees elke kolom van boven naar beneden. Elke balk begint bij het niveau dat de techniek introduceert, herkenbaar aan de kleur, en loopt door tot het moeilijkste niveau. Kies een rij om de techniek en de voorbeelden te zien.',
+    legendTitle: 'De voorbeelden lezen',
+    legendNote: 'Bij het openen van deze pagina controleert de oplosser elk voorbeeld. De gekleurde markeringen volgen uit de techniek op het bijbehorende niveau. Op een makkelijker niveau of zonder die techniek loopt de oplosser vast.',
+    tierHead: 'Techniek',
+    usesHead: 'Gebruikt',
+    tiersPrefix: 'technieken ',
+    usesIt: 'gebruikt',
+    notUsed: 'nee',
+    level: (n) => `Niveau ${n}`,
+    tier: (n) => `Techniek ${n}`,
+    range: (a, b) => (a === b ? `techniek ${a}` : `technieken ${a}–${b}`),
+    adds: (added, earlier) => `Voegt ${added} toe.${earlier ? ` Gebruikt ook ${earlier}.` : ''}`,
+    in: 'bin.',
+    out: 'bui.',
+    play: 'Speel deze puzzel',
+    outOfDate: 'Het voorbeeld komt niet overeen met de oplosser: ',
+    legend: ['Stippen en een getal', 'Bekende lijn', 'Bekend kruisje', 'Nieuwe lijn', 'Nieuw kruisje', 'Vak binnen de lus', 'Vak buiten de lus',
+      'Nieuwe kleur', 'Gebied uit het voorbeeld', 'Buiten het bord'],
+    chain: ['Stel dat deze zijde een lijn is', 'bij deze stip krijgt die zijde een kruisje', 'dit vak ligt dus net als het buurvak buiten de lus',
+      'de zijde naast een vak binnen de lus is een lijn', 'deze 2 kan zijn overgebleven zijde dus niet gebruiken', '…', 'de eerste zijde krijgt dus een kruisje'],
+    chainNote: 'Schema. De aanname leidt tot een tegenspraak, dus de zijde krijgt een kruisje. Elke stap gaat over één zijde of vak en volgt uit een getal, een stip, een zijde met de twee aangrenzende vakken of de lus. De keten kan zo lang zijn als nodig en lijnen en kleuren combineren. De oplosser controleert alle ketens op het bord tegelijk met 2-SAT.',
+    trial: ['Technieken 1–9 lopen vast', 'stel dat deze zijde een lijn is', 'pas technieken 1–9 toe', 'tegenspraak', 'zet een kruisje bij de zijde en ga verder'],
+    trialNote: 'Schema. Als een aanname niet genoeg is om verder te komen, probeer je binnen die aanname andere mogelijkheden. Ga zo nodig terug naar een vorige aanname (backtracking). Puzzels van dit niveau vereisen minstens één aanname. De generator controleert ook of er precies één oplossing is.',
   },
 };
 const T = STRINGS[LANG] || STRINGS.en;

@@ -294,7 +294,7 @@ test('Hint precomputes and replays a proved line without a popup', { timeout: 45
   assert.deepEqual(errors, []);
 });
 
-async function checkRomaArtwork(page) {
+async function checkArtwork(page, filename) {
   const artwork = await page.evaluate(async () => {
     const style = getComputedStyle(document.body, '::before');
     const url = style.backgroundImage.match(/url\("([^"]+)"\)/)?.[1];
@@ -313,15 +313,20 @@ async function checkRomaArtwork(page) {
       backgroundPosition: style.backgroundPosition.split(',').at(-1).trim(),
     };
   });
-  assert.ok(artwork.url && artwork.imageWidth > 0, 'the Roma print loads');
-  assert.equal(new URL(artwork.url).pathname, projectPath + 'img/roma.jpg');
+  assert.ok(artwork.url && artwork.imageWidth > 0, filename + ' loads');
+  assert.equal(new URL(artwork.url).pathname, projectPath + 'img/' + filename);
+  return artwork;
+}
+
+async function checkRomaArtwork(page) {
+  const artwork = await checkArtwork(page, 'roma.jpg');
   assert.equal(artwork.backgroundSize, '100% auto');
   assert.equal(artwork.backgroundPosition, '50% 100%');
   assert.equal(artwork.bottom, '0px');
   assert.equal(artwork.width, artwork.viewportWidth);
 }
 
-test('the theme menu stacks vertically and Roma follows its saved preference across pages', { timeout: 45_000 }, async (t) => {
+test('the theme menu stacks vertically and artwork themes follow their preferences across pages', { timeout: 45_000 }, async (t) => {
   const site = await serveProject(t);
   const browser = await chromium.launch({ executablePath: process.env.SLITHERLINK_TEST_CHROMIUM });
   t.after(() => browser.close());
@@ -351,7 +356,7 @@ test('the theme menu stacks vertically and Roma follows its saved preference acr
     const { left, right, top, bottom } = button.getBoundingClientRect();
     return { theme: button.dataset.themeChoice, left, right, top, bottom };
   }));
-  assert.deepEqual(options.map((option) => option.theme), ['light', 'dark', 'kanagawa', 'roma']);
+  assert.deepEqual(options.map((option) => option.theme), ['light', 'dark', 'kanagawa', 'roma', 'garden']);
   for (let i = 0; i < options.length; i++) {
     const { left, right, top, bottom } = options[i];
     assert.equal(left, options[0].left);
@@ -376,6 +381,26 @@ test('the theme menu stacks vertically and Roma follows its saved preference acr
   await page.locator('.back').click();
   await page.locator('#new-game').filter({ hasText: 'Nuova partita' }).waitFor();
   assert.equal(await page.locator('html').getAttribute('lang'), 'it');
+
+  await page.locator('#menu-button').click();
+  const garden = page.getByRole('menuitemradio', { name: 'Tuin', exact: true });
+  await garden.click();
+  assert.equal(await garden.getAttribute('data-theme-choice'), 'garden');
+  assert.equal(await garden.getAttribute('aria-checked'), 'true');
+  assert.equal(await page.locator('html').getAttribute('lang'), 'nl');
+  assert.equal(await page.locator('#new-game').textContent(), 'Nieuwe puzzel');
+  await checkArtwork(page, 'garden.jpg');
+
+  await page.locator('a[data-i18n="menu.difficulty"]').click();
+  await page.locator('#stairs .stairs-row').first().waitFor();
+  assert.equal(await page.locator('html').getAttribute('lang'), 'nl');
+  assert.equal(await page.locator('h1').textContent(), 'Technieken per moeilijkheidsgraad');
+  await checkArtwork(page, 'garden.jpg');
+
+  await page.locator('.back').click();
+  await page.locator('#new-game').filter({ hasText: 'Nieuwe puzzel' }).waitFor();
+  assert.equal(await page.locator('html').getAttribute('lang'), 'nl');
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'garden');
 
   for (const [retiredTheme, colorScheme] of [['memory', 'light'], ['december', 'dark'], ['day-night', 'light']]) {
     await page.emulateMedia({ colorScheme });

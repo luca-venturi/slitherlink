@@ -62,7 +62,7 @@ repository root). The empty `.nojekyll` file tells GitHub Pages to serve files a
   selected edge in view).
 * The top-right menu opens the Rules, Commands, Difficulty page, and theme
   picker. Light and Dark use English. The artwork themes change the page language
-  to Japanese (Kanagawa) or Italian (Roma).
+  to Japanese (Kanagawa), Italian (Roma), or Dutch (Tuin).
 * Progress (today's dailies and the practice game, kept separately), settings,
   theme and the stock of ready puzzles are kept in the browser (localStorage).
 
@@ -73,7 +73,7 @@ index.html, css/style.css     the page (themes are CSS custom properties)
 css/art-themes.css            artwork backgrounds and palettes shared with the Difficulty page
 js/app.js                     page controller: buttons, menu, overlays, daily/practice, storage, links
 js/daily.js                   daily seeds, and which puzzles the stock keeps ready (no page code)
-js/i18n.js                    game text in English, Japanese, and Italian
+js/i18n.js                    game text in English, Japanese, Italian, and Dutch
 docs/difficulty.html          the difficulty tiers, with examples checked by the solver
 img/                          background artwork
 favicon.svg                   tab icon: 輪 (wa, "ring, loop"), outlined from Noto Sans CJK JP Bold
@@ -157,7 +157,7 @@ puzzles.
 
 The browser code is tested too, without a browser: `tools/web.test.mjs` (run by
 `python/tests/test_web.py`) checks the daily seeds, the stock targets, the puzzle
-stock with fake workers, and that every interface string exists in all three languages.
+stock with fake workers, and that every interface string exists in all four languages.
 A fingerprint test fails when the generator's output changes, as a reminder to bump
 `STORE_VERSION`.
 
@@ -192,6 +192,9 @@ everything ready. **When the generator changes, bump `STORE_VERSION` in
   all’uso degli antichi Romani*, ca. 1749–50. The Metropolitan Museum of Art,
   object 338737 (Open Access, CC0).
   [The Met collection](https://www.metmuseum.org/art/collection/search/338737)
+- **Tuin** uses a detail from the central panel of Hieronymus Bosch’s
+  *The Garden of Earthly Delights* (ca. 1500), held by the Museo del Prado.
+  [Public-domain reproduction](https://commons.wikimedia.org/wiki/File:The_Garden_of_Earthly_Delights_by_Bosch_High_Resolution.jpg)
 
 Cormorant Garamond, Jost, Shippori Mincho and Zen Kaku Gothic New are from Google
 Fonts (SIL Open Font License).

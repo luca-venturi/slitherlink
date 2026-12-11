@@ -8,13 +8,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&family=Jost:wght@300;400;500&display=swap">
-  <link rel="stylesheet" href="../css/art-themes.css?v=8">
+  <link rel="stylesheet" href="../css/art-themes.css?v=15">
   <script>
     // Use the saved game theme, and hide translated text until difficulty.js is ready.
     try {
       var t = JSON.parse(localStorage.getItem('slitherlink:prefs') || '{}').theme;
       if (t === 'piazza') t = 'roma';
-      var languages = { light: 'en', dark: 'en', kanagawa: 'ja', roma: 'it' };
+      var languages = { light: 'en', dark: 'en', kanagawa: 'ja', roma: 'it', garden: 'nl' };
       if (!Object.prototype.hasOwnProperty.call(languages, t)) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       var lang = languages[t];
       document.documentElement.dataset.theme = t;
@@ -218,7 +218,7 @@
       .wide-only { display: none; }
     }
   </style>
-  <script type="module" src="difficulty.js?v=13"></script>
+  <script type="module" src="difficulty.js?v=15"></script>
 </head>
 <body>
   <header class="topbar">
