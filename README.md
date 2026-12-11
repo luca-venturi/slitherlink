@@ -48,10 +48,10 @@ repository root). The empty `.nojekyll` file tells GitHub Pages to serve files a
 * Reloading the page (or coming back from the Difficulty page) shows the game you
   were playing, with its progress.
 * In **New game**, choose Daily or Practice, a size, a difficulty from 1 to 5,
-  and a shape (Squares, Hexagons, or Cairo pentagons). Cairo comes in 7×7,
-  10×10 and 15×15, with two pentagons per row-column position. Squares and
-  Hexagons also come in 20×20. The address bar identifies a practice puzzle
-  (`#cairo-7x7-3-123456`), so sharing the link reproduces it.
+  and a shape (Squares, Hexagons, or Cairo pentagons). The Cairo sizes 7×7,
+  10×10 and 15×15 contain 50, 98 and 242 pentagons, respectively. Squares and
+  Hexagons also come in 20×20. Practice links record the underlying grid size
+  (for example, `#cairo-7x7-3-123456` opens a 98-pentagon Cairo puzzle).
 * Every board has the cell size of a 10×10 board fitted to the window, so bigger
   boards scroll between the header and the buttons (the keyboard pen keeps the
   selected edge in view).

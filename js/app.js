@@ -5,13 +5,13 @@
 // for everyone on the same day) and practice ones (random, made on the fly). Opening the site shows today's 10 x 10 Medium daily; a reload (or
 // coming back from the Difficulty page) shows the game being played, with its
 // progress. Each kind keeps its own saved progress.
-import { PREBUILT } from './puzzles.js?v=8';
-import { Game, LINE, CROSS, EMPTY } from './game.js?v=8';
-import { setLanguage, t, language } from './i18n.js?v=8';
-import { BoardView, extent } from './board.js?v=8';
-import { makeGrid } from './engine/grids.js?v=8';
-import { PuzzleStock } from './generator-client.js?v=8';
-import { SIZES, SHAPES, today, dailySeed, dailyKey, dailyFromMark, stockTargets } from './daily.js?v=8';
+import { PREBUILT } from './puzzles.js?v=9';
+import { Game, LINE, CROSS, EMPTY } from './game.js?v=9';
+import { setLanguage, t, language } from './i18n.js?v=9';
+import { BoardView, extent } from './board.js?v=9';
+import { makeGrid } from './engine/grids.js?v=9';
+import { PuzzleStock } from './generator-client.js?v=9';
+import { SIZES, SHAPES, puzzleSpec, displaySize, isPuzzleSize, today, dailySeed, dailyKey, dailyFromMark, stockTargets } from './daily.js?v=9';
 
 const PRACTICE_KEY = 'slitherlink:game'; // the practice game (named before dailies existed)
 const DAILY_KEY = 'slitherlink:daily'; // today's daily games, by shape, size and level
@@ -63,7 +63,7 @@ function snapSize(kind, size) {
 }
 
 function boardSettings() {
-  return { kind: settings.kind, rows: settings.size, cols: settings.size, level: settings.level };
+  return puzzleSpec(settings.kind, settings.size, settings.level);
 }
 
 // ---- daily puzzles -------------------------------------------------------------
@@ -101,16 +101,17 @@ function formatDay(date) {
 // ---- game flow ---------------------------------------------------------------
 
 function describe(puzzle) {
-  const daily = puzzle.daily ? `${t('caption.daily')} · ${formatDay(puzzle.daily)} · ` : '';
-  const shape = puzzle.kind === 'square' ? '' : ` ${t(`caption.${puzzle.kind}`)}`;
-  const level = puzzle.level ? ` · ${t(`level.${puzzle.level}`)}` : '';
-  return `${daily}${puzzle.rows} × ${puzzle.cols}${shape}${level}`;
+  const { kind, rows, cols, daily, level } = puzzle;
+  const day = daily ? `${t('caption.daily')} · ${formatDay(daily)} · ` : '';
+  const shape = kind === 'square' ? '' : ` ${t(`caption.${kind}`)}`;
+  const difficulty = level ? ` · ${t(`level.${level}`)}` : '';
+  return `${day}${displaySize(kind, rows)} × ${displaySize(kind, cols)}${shape}${difficulty}`;
 }
 
 function start(newGame) {
   game = newGame;
   view.load(game);
-  sizeBoard(game.puzzle.kind);
+  sizeBoard(game.puzzle.kind, game.puzzle.rows);
   ui.stage.scrollTo(0, 0);
   showCaption();
   ui.solved.hidden = true;
@@ -121,12 +122,14 @@ function start(newGame) {
   refreshStock(); // replace what was taken; a daily once played needs no copy
 }
 
-// Every board gets the cell size of a 10 x 10 board of its shape: CSS works out
-// the pixels from the window size. Bigger boards scroll.
+// Fit the 10 x 10 preset of each shape to the viewport and use its cell size for
+// that shape's other presets. Older, larger Cairo puzzles keep their scale.
 const REFERENCE = {};
 
-function sizeBoard(kind) {
-  const ref = REFERENCE[kind] || (REFERENCE[kind] = extent(makeGrid(kind, 10, 10)));
+function sizeBoard(kind, rows) {
+  const size = SIZES[kind].includes(displaySize(kind, rows)) ? puzzleSpec(kind, 10).rows : 10;
+  const key = `${kind}:${size}`;
+  const ref = REFERENCE[key] || (REFERENCE[key] = extent(makeGrid(kind, size, size)));
   const style = ui.wrap.style;
   style.setProperty('--w', view.width.toFixed(3));
   style.setProperty('--h', view.height.toFixed(3));
@@ -265,10 +268,10 @@ function setHash(puzzle) {
 
 function specFromHash() {
   const m = HASH.exec(location.hash);
-  if (!m || !SHAPES.includes(m[1])) return null;
+  if (!m) return null;
   const rows = Number(m[2]);
   const cols = Number(m[3]);
-  if (rows !== cols || !SIZES[m[1]].includes(rows)) return null;
+  if (rows !== cols || !isPuzzleSize(m[1], rows)) return null;
   return { kind: m[1], rows, cols, level: Number(m[4]), seed: Number(m[5]) };
 }
 

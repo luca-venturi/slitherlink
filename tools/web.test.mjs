@@ -42,7 +42,8 @@ class FakeWorker {
 globalThis.Worker = FakeWorker;
 
 const { PuzzleStock, stockKey } = await import('../js/generator-client.js');
-const { SIZES, SHAPES, today, dailySeed, dailyKey, dailyFromMark, stockTargets } = await import('../js/daily.js');
+const { SIZES, SHAPES, puzzleSpec, displaySize, isPuzzleSize, today, dailySeed, dailyKey, dailyFromMark, stockTargets } =
+  await import('../js/daily.js');
 const { STRINGS } = await import('../js/i18n.js');
 
 const busy = () => FakeWorker.all.filter((w) => w.job && !w.terminated);
@@ -58,7 +59,25 @@ const square = (size, level) => ({ kind: 'square', rows: size, cols: size, level
 const STOCK = 'slitherlink:stock';
 const stored = () => JSON.parse(storage.get(STOCK)).ready;
 
-// ---- daily puzzles -------------------------------------------------------------
+// ---- board sizes and daily puzzles --------------------------------------------
+
+test('Cairo presets count roughly one pentagon per displayed position', () => {
+  assert.deepEqual(SIZES.cairo, [7, 10, 15]);
+  for (const [size, rows] of [[7, 5], [10, 7], [15, 11]]) {
+    assert.deepEqual(puzzleSpec('cairo', size, 3), { kind: 'cairo', rows, cols: rows, level: 3 });
+    assert.equal(displaySize('cairo', rows), size);
+    assert.ok(isPuzzleSize('cairo', rows));
+  }
+  assert.equal(displaySize('cairo', 10), 14);
+  assert.equal(displaySize('cairo', 15), 21);
+  assert.ok(isPuzzleSize('cairo', 10));
+  assert.ok(isPuzzleSize('cairo', 15));
+  assert.equal(isPuzzleSize('cairo', 20), false);
+  for (const kind of ['square', 'hex']) {
+    assert.deepEqual(puzzleSpec(kind, 15, 3), { kind, rows: 15, cols: 15, level: 3 });
+    assert.equal(displaySize(kind, 15), 15);
+  }
+});
 
 test('daily seeds depend only on the date, shape, size and level', () => {
   // Pinned: changing them changes everyone's daily puzzles (and loses the day's progress).
@@ -69,7 +88,7 @@ test('daily seeds depend only on the date, shape, size and level', () => {
   const seeds = [];
   for (const kind of SHAPES) {
     for (const size of SIZES[kind]) {
-      for (let level = 1; level <= 5; level++) seeds.push(dailySeed('2026-12-10', { kind, rows: size, cols: size, level }));
+      for (let level = 1; level <= 5; level++) seeds.push(dailySeed('2026-12-10', puzzleSpec(kind, size, level)));
     }
   }
   assert.equal(new Set(seeds).size, 55);
@@ -83,8 +102,10 @@ test('today is the date on the local calendar', () => {
 });
 
 test('a daily mark names a daily, or nothing', () => {
-  const spec = { kind: 'cairo', rows: 15, cols: 15, level: 5 };
-  assert.deepEqual(dailyFromMark(`daily:${dailyKey(spec)}`), spec);
+  for (const rows of [5, 7, 10, 11, 15]) {
+    const spec = { kind: 'cairo', rows, cols: rows, level: 5 };
+    assert.deepEqual(dailyFromMark(`daily:${dailyKey(spec)}`), spec);
+  }
   for (const bad of [null, '', 'practice', 'daily:10-3', 'daily:cairo-20-3', 'daily:square-10-6', 'daily:octagon-10-3']) {
     assert.equal(dailyFromMark(bad), null, String(bad));
   }
@@ -103,7 +124,10 @@ test('the stock keeps every daily, one practice puzzle per size and level, two o
   assert.ok(practice.every((t) => t.settings.kind === 'hex'), 'practice puzzles of the selected shape only');
 
   // Quick puzzles first (smallest first), then the slow ones (slowest first).
-  const at = (kind, size, level) => targets.findIndex((t) => t.seed !== null && key(t) === `${kind}-${size}-${level}`);
+  const at = (kind, size, level) => {
+    const spec = puzzleSpec(kind, size, level);
+    return targets.findIndex((t) => t.seed !== null && dailyKey(t.settings) === dailyKey(spec));
+  };
   assert.equal(key(targets[1]), 'square-7-1');
   assert.ok(at('square', 7, 1) < at('square', 10, 1));
   assert.ok(at('square', 20, 3) < at('cairo', 15, 5), 'quick before slow');
@@ -116,6 +140,19 @@ test('the stock keeps every daily, one practice puzzle per size and level, two o
   const left = new Set(onDaily.filter((t) => t.seed !== null).map(key));
   assert.equal(left.size, 54);
   assert.ok(!left.has('square-10-3'));
+});
+
+test('Cairo stock generates the three new presets and recognizes a saved daily by grid size', () => {
+  const date = '2026-12-10';
+  const selection = { kind: 'cairo', size: 10, level: 3, mode: 'daily' };
+  const played = { 'cairo-7-3': {} };
+  const targets = stockTargets(selection, played, date);
+  assert.deepEqual(targets[0], { settings: puzzleSpec('cairo', 10, 3), seed: null, count: 2 });
+  const cairo = targets.filter((t) => t.settings.kind === 'cairo');
+  assert.ok(cairo.every((t) => t.settings.rows === t.settings.cols));
+  assert.deepEqual([...new Set(cairo.map((t) => t.settings.rows))].sort((a, b) => a - b), [5, 7, 11]);
+  assert.ok(cairo.some((t) => t.seed !== null));
+  assert.ok(!cairo.some((t) => t.seed !== null && played[dailyKey(t.settings)]));
 });
 
 // ---- the puzzle stock ------------------------------------------------------------

@@ -62,7 +62,8 @@ async function checkBoard(page, size, corners, count, kind, daily) {
   assert.equal((await caption.textContent()).startsWith('Daily · '), daily);
   const sides = await page.locator('#board .faces polygon').evaluateAll((faces) =>
     faces.map((face) => face.points.numberOfItems));
-  assert.deepEqual(sides, Array(count).fill(corners));
+  assert.equal(sides.length, count);
+  assert.deepEqual(new Set(sides), new Set([corners]));
 }
 
 test('Cairo Daily and Practice open after an upgrade on the GitHub Pages project path', { timeout: 45_000 }, async (t) => {
@@ -92,14 +93,36 @@ test('Cairo Daily and Practice open after an upgrade on the GitHub Pages project
   assert.equal(await cairo.textContent(), 'cairo');
   assert.equal(await page.getByRole('radio', { name: /^daily$/i }).getAttribute('aria-checked'), 'true');
   await start.click();
-  await checkBoard(page, 10, 5, 200, 'cairo', true);
+  await checkBoard(page, 10, 5, 98, 'cairo', true);
+  const [width, height, referenceWidth, referenceHeight] = await page.locator('#board-wrap').evaluate((board) =>
+    ['--w', '--h', '--rw', '--rh'].map((name) => board.style.getPropertyValue(name)));
+  assert.ok(Number(width) > 0 && Number(height) > 0);
+  assert.equal(width, referenceWidth);
+  assert.equal(height, referenceHeight);
 
   await newGame.click();
   await page.getByRole('radio', { name: /^practice$/i }).click();
   await page.locator('[data-size="7"]').click();
   await start.click();
-  await checkBoard(page, 7, 5, 98, 'cairo', false);
-  assert.equal(new URL(page.url()).hash, '#cairo-7x7-3-123456');
+  await checkBoard(page, 7, 5, 50, 'cairo', false);
+  assert.equal(new URL(page.url()).hash, '#cairo-5x5-3-123456');
+
+  await newGame.click();
+  await page.locator('[data-size="15"]').click();
+  await start.click();
+  await checkBoard(page, 15, 5, 242, 'cairo', false);
+  assert.equal(new URL(page.url()).hash, '#cairo-11x11-3-123456');
+
+  const legacyHash = '#cairo-15x15-3-123456';
+  await page.goto(site + legacyHash);
+  await checkBoard(page, 21, 5, 450, 'cairo', false);
+  await page.keyboard.press('q');
+  const marked = page.locator('#board .edge.on');
+  assert.equal(await marked.count(), 1);
+  await page.reload();
+  await checkBoard(page, 21, 5, 450, 'cairo', false);
+  assert.equal(await marked.count(), 1);
+  assert.equal(new URL(page.url()).hash, legacyHash);
   assert.deepEqual(errors, []);
 });
 

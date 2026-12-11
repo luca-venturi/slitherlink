@@ -5,7 +5,7 @@
 // touched twice. We grow the inside one face at a time, keeping those rules,
 // preferring faces that touch the region along a single edge (winding loops).
 // Loops that leave a large area untouched are grown again.
-import { OUTSIDE } from './grids.js?v=8';
+import { OUTSIDE } from './grids.js?v=9';
 
 export const GROWTH_WEIGHTS = [0, 20, 3, 1, 1, 1, 1, 1, 1];
 export const MAX_GAP = 2;

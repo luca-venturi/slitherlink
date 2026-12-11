@@ -1,10 +1,34 @@
 // Daily puzzles, and which puzzles to keep ready: plain functions with no page
 // or storage access, so that tools/web.test.mjs can check them.
 
-// The board sizes on offer. Cairo boards have twice as many cells as
-// square boards of the same size, so they stop at 15 x 15.
-export const SIZES = { square: [7, 10, 15, 20], hex: [7, 10, 15, 20], cairo: [7, 10, 15] };
+// Each Cairo grid position contains two pentagons. The picker uses sizes
+// with a cell count comparable to square and hex boards.
+const CAIRO_GRID_SIZES = { 7: 5, 10: 7, 15: 11 };
+const LEGACY_CAIRO_GRID_SIZES = [10, 15];
+export const SIZES = {
+  square: [7, 10, 15, 20],
+  hex: [7, 10, 15, 20],
+  cairo: Object.keys(CAIRO_GRID_SIZES).map(Number),
+};
 export const SHAPES = ['square', 'hex', 'cairo']; // this order is part of the daily seeds
+
+export function puzzleSpec(kind, size, level) {
+  const dimension = kind === 'cairo' ? CAIRO_GRID_SIZES[size] : size;
+  return { kind, rows: dimension, cols: dimension, level };
+}
+
+export function displaySize(kind, dimension) {
+  if (kind !== 'cairo') return dimension;
+  const preset = SIZES.cairo.find((size) => CAIRO_GRID_SIZES[size] === dimension);
+  return preset ?? Math.round(dimension * Math.SQRT2);
+}
+
+// Existing links and saved games use the underlying grid dimensions.
+export function isPuzzleSize(kind, dimension) {
+  if (!SHAPES.includes(kind)) return false;
+  if (kind !== 'cairo') return SIZES[kind].includes(dimension);
+  return LEGACY_CAIRO_GRID_SIZES.includes(dimension) || Object.values(CAIRO_GRID_SIZES).includes(dimension);
+}
 
 // A day on the player's own calendar, as 'YYYY-MM-DD'. The daily puzzles change
 // at local midnight.
@@ -26,7 +50,7 @@ export const dailyKey = (spec) => `${spec.kind}-${spec.rows}-${spec.level}`;
 // The daily named by a 'daily:hex-10-3' mark, or null.
 export function dailyFromMark(mark) {
   const m = /^daily:([a-z]+)-(\d+)-([1-5])$/.exec(mark || '');
-  if (!m || !SHAPES.includes(m[1]) || !SIZES[m[1]].includes(Number(m[2]))) return null;
+  if (!m || !isPuzzleSize(m[1], Number(m[2]))) return null;
   return { kind: m[1], rows: Number(m[2]), cols: Number(m[2]), level: Number(m[3]) };
 }
 
@@ -47,7 +71,7 @@ const QUICK = 10000; // below this cost a puzzle takes well under a second
 // need no copy. selection: { kind, size, level, mode }.
 export function stockTargets(selection, played, date) {
   const target = (kind, size, level, count, daily) => {
-    const spec = { kind, rows: size, cols: size, level };
+    const spec = puzzleSpec(kind, size, level);
     if (daily && played[dailyKey(spec)]) return null;
     return { settings: spec, seed: daily ? dailySeed(date, spec) : null, count };
   };

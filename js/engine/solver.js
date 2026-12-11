@@ -7,7 +7,7 @@
 //   4 hard       chains of implications (lines + shading + loop closure) + global
 //                loop rules (including no premature loop of any length)
 //   5 very hard  backtracking search
-import { OUTSIDE } from './grids.js?v=8';
+import { OUTSIDE } from './grids.js?v=9';
 
 export const UNKNOWN = 0;
 export const LINE = 1;
