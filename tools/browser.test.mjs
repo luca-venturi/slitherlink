@@ -126,6 +126,64 @@ test('Cairo Daily and Practice open after an upgrade on the GitHub Pages project
   assert.deepEqual(errors, []);
 });
 
+test('Clue ink stays centered with an alphabetic SVG baseline on a phone', { timeout: 45_000 }, async (t) => {
+  const site = await serveProject(t);
+  const browser = await chromium.launch({ executablePath: process.env.SLITHERLINK_TEST_CHROMIUM });
+  t.after(() => browser.close());
+  const context = await browser.newContext({
+    colorScheme: 'light', viewport: { width: 390, height: 844 }, isMobile: true, deviceScaleFactor: 3, hasTouch: true,
+  });
+  await context.route('**/*', (route) => route.request().url().startsWith(site) ? route.continue() : route.abort());
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'hardwareConcurrency', { value: 2 });
+    if (sessionStorage.getItem('slitherlink:playing')) return;
+    const puzzle = { kind: 'square', rows: 5, cols: 5, clues: '3' + '.'.repeat(24), level: 1 };
+    const marks = '1101' + '0'.repeat(56);
+    localStorage.setItem('slitherlink:game', JSON.stringify({ puzzle, marks, history: [] }));
+    sessionStorage.setItem('slitherlink:playing', 'practice');
+  });
+  await page.goto(site);
+  await page.locator('#board .clue.done').filter({ hasText: '3' }).waitFor();
+  assert.equal(await page.locator('#board .edge.on').count(), 3);
+  await page.addStyleTag({ content: '#board .clue { dominant-baseline: alphabetic !important; }' });
+
+  const cell = await page.locator('#board .faces polygon').first().boundingBox();
+  assert.ok(cell);
+  // Sample inside the cell to exclude the three marked borders and their dots.
+  const x = Math.ceil(cell.x + 0.12 * cell.width);
+  const y = Math.ceil(cell.y + 0.12 * cell.height);
+  const clip = {
+    x, y, width: Math.floor(cell.x + 0.88 * cell.width) - x, height: Math.floor(cell.y + 0.88 * cell.height) - y,
+  };
+  const screenshot = await page.screenshot({ clip, scale: 'css' });
+  const inkCenter = await page.evaluate(async (png) => {
+    const image = new Image();
+    image.src = 'data:image/png;base64,' + png;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    const rowsWithInk = [];
+    for (let row = 0; row < canvas.height; row++) {
+      for (let col = 0; col < canvas.width; col++) {
+        const offset = 4 * (row * canvas.width + col);
+        if (data[offset] < 215 && data[offset + 1] < 215 && data[offset + 2] < 215) {
+          rowsWithInk.push(row);
+          break;
+        }
+      }
+    }
+    return rowsWithInk.length ? (rowsWithInk[0] + rowsWithInk.at(-1) + 1) / 2 : null;
+  }, screenshot.toString('base64'));
+  assert.notEqual(inkCenter, null, 'the clue should render visible ink inside its cell');
+  const verticalOffset = (clip.y + inkCenter - (cell.y + cell.height / 2)) / cell.height;
+  assert.ok(Math.abs(verticalOffset) < 0.06, 'expected centered clue ink, got offset of ' + verticalOffset + ' cells');
+});
+
 test('Hint precomputes and replays a proved line without a popup', { timeout: 45_000 }, async (t) => {
   const site = await serveProject(t);
   const browser = await chromium.launch({ executablePath: process.env.SLITHERLINK_TEST_CHROMIUM });

@@ -1,7 +1,7 @@
 // A hint is the first new line proved at the simplest available tier.
 import {
   Solver, search, CONTRADICTION, SEARCH_LIMIT, VERY_EASY, EASY, MEDIUM, HARD, VERY_HARD, UNKNOWN, LINE, CROSS,
-} from './solver.js?v=12';
+} from './solver.js?v=13';
 
 const MAX_HINT_NODES = 1500;
 const LAST_LOGIC_TIER = [0, 2, 4, 6, 9, 9];

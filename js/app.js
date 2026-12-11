@@ -5,13 +5,13 @@
 // for everyone on the same day) and practice ones (random, made on the fly). Opening the site shows today's 10 x 10 Medium daily; a reload (or
 // coming back from the Difficulty page) shows the game being played, with its
 // progress. Each kind keeps its own saved progress.
-import { PREBUILT } from './puzzles.js?v=12';
-import { Game, LINE, CROSS, EMPTY } from './game.js?v=12';
-import { setLanguage, t, language } from './i18n.js?v=12';
-import { BoardView, extent } from './board.js?v=12';
-import { makeGrid } from './engine/grids.js?v=12';
-import { PuzzleStock } from './generator-client.js?v=12';
-import { SIZES, SHAPES, puzzleSpec, displaySize, isPuzzleSize, today, dailySeed, dailyKey, dailyFromMark, stockTargets } from './daily.js?v=12';
+import { PREBUILT } from './puzzles.js?v=13';
+import { Game, LINE, CROSS, EMPTY } from './game.js?v=13';
+import { setLanguage, t, language } from './i18n.js?v=13';
+import { BoardView, extent } from './board.js?v=13';
+import { makeGrid } from './engine/grids.js?v=13';
+import { PuzzleStock } from './generator-client.js?v=13';
+import { SIZES, SHAPES, puzzleSpec, displaySize, isPuzzleSize, today, dailySeed, dailyKey, dailyFromMark, stockTargets } from './daily.js?v=13';
 
 const PRACTICE_KEY = 'slitherlink:game'; // the practice game (named before dailies existed)
 const DAILY_KEY = 'slitherlink:daily'; // today's daily games, by shape, size and level
@@ -426,7 +426,7 @@ function requestHint(reveal) {
     if (request.reveal) showHint({ status: 'unavailable' });
   };
   try {
-    const worker = hintWorker ??= new Worker(new URL('./hint-worker.js?v=12', import.meta.url), { type: 'module' });
+    const worker = hintWorker ??= new Worker(new URL('./hint-worker.js?v=13', import.meta.url), { type: 'module' });
     worker.onmessage = ({ data }) => {
       if (hintRequest !== request) return;
       hintRequest = null;

@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { square } from '../js/engine/grids.js?v=12';
-import { findHint } from '../js/engine/hints.js?v=12';
-import { Solver, search, HARD, VERY_HARD, EASY, VERY_EASY, UNKNOWN, LINE, CROSS } from '../js/engine/solver.js?v=12';
-import { EXAMPLES, analyse } from '../docs/tiers.js?v=12';
-import { Game } from '../js/game.js?v=12';
+import { square } from '../js/engine/grids.js?v=13';
+import { findHint } from '../js/engine/hints.js?v=13';
+import { Solver, search, HARD, VERY_HARD, EASY, VERY_EASY, UNKNOWN, LINE, CROSS } from '../js/engine/solver.js?v=13';
+import { EXAMPLES, analyse } from '../docs/tiers.js?v=13';
+import { Game } from '../js/game.js?v=13';
 
 function exampleMarks(board, { lines, crosses }) {
   const marks = new Uint8Array(board.grid.numEdges);

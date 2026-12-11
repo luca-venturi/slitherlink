@@ -319,7 +319,6 @@ button { font: inherit; color: inherit; letter-spacing: inherit; text-transform:
   font-weight: 300;
   letter-spacing: 0;
   text-anchor: middle;
-  dominant-baseline: central;
   transition: fill 0.15s ease, opacity 0.15s ease;
   pointer-events: none;
 }

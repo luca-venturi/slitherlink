@@ -1,7 +1,7 @@
 // Draws docs/difficulty.html from docs/tiers.js: the staircase of tiers per
 // level, then one card per tier with its examples (checked by the solver).
 // The head script sets the language for the selected theme.
-import { LEVELS, TIERS, EXAMPLES, analyse } from './tiers.js?v=12';
+import { LEVELS, TIERS, EXAMPLES, analyse } from './tiers.js?v=13';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const PAD = 0.62; // room around the dots of a mini board
@@ -257,7 +257,7 @@ function drawExample(ex, { board, clues, given }) {
   for (let r = top; r < bottom; r++) {
     for (let c = left; c < right; c++) {
       const k = clues[r * board.cols + c];
-      if (k !== null) s('text', { x: c + 0.5, y: r + 0.53, class: 'clue' }, svg).textContent = String(k);
+      if (k !== null) s('text', { x: c + 0.5, y: r + 0.5, dy: '0.35em', class: 'clue' }, svg).textContent = String(k);
     }
   }
   for (const e of given.crosses) drawCross(svg, e, false);
@@ -301,7 +301,7 @@ function renderLegend(root) {
     (svg) => {
       s('circle', { cx: 0, cy: 0.5, r: 0.07, class: 'dot' }, svg);
       s('circle', { cx: 1, cy: 0.5, r: 0.07, class: 'dot' }, svg);
-      s('text', { x: 0.5, y: 0.53, class: 'clue' }, svg).textContent = '3';
+      s('text', { x: 0.5, y: 0.5, dy: '0.35em', class: 'clue' }, svg).textContent = '3';
     },
     (svg) => s('line', { x1: 0, y1: 0.5, x2: 1, y2: 0.5, class: 'line' }, svg),
     (svg) => crossAt(svg, 0.5, 0.5, false),

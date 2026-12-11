@@ -1,8 +1,8 @@
 // Search for a proved move away from the UI thread. The message contains only
 // the clues and player marks, never the puzzle generator's solution.
-import { makeGrid } from './engine/grids.js?v=12';
-import { findHint } from './engine/hints.js?v=12';
-import { parseClues } from './game.js?v=12';
+import { makeGrid } from './engine/grids.js?v=13';
+import { findHint } from './engine/hints.js?v=13';
+import { parseClues } from './game.js?v=13';
 
 self.onmessage = ({ data }) => {
   const { kind, rows, cols, clues, level, marks } = data;

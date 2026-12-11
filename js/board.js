@@ -1,6 +1,6 @@
 // SVG view of a board: draws dots, clues and marks, and turns pointer input
 // into actions. Works for any planar grid.
-import { EMPTY, LINE, CROSS } from './game.js?v=12';
+import { EMPTY, LINE, CROSS } from './game.js?v=13';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const PAD = 0.6; // margin around the board, in edge lengths
@@ -122,7 +122,8 @@ export class BoardView {
     this.clueEls = game.clues.map((k, f) => {
       if (k === null) return null;
       const [x, y] = g.faceCenter(f);
-      const text = el('text', { class: 'clue', x, y, 'font-size': CLUE_SIZE }, clues);
+      // Lining digits rise about 0.7 em above their alphabetic baseline.
+      const text = el('text', { class: 'clue', x, y, dy: '0.35em', 'font-size': CLUE_SIZE }, clues);
       text.textContent = String(k);
       return text;
     });

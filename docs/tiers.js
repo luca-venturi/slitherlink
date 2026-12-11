@@ -5,9 +5,9 @@
 // that level on. docs/difficulty.html shows the result; tools/check-tiers.mjs
 // runs the same check from Node.
 
-import { square, OUTSIDE } from '../js/engine/grids.js?v=12';
-import { Solver, LINE, CROSS, IN, OUT, UNKNOWN, EASY } from '../js/engine/solver.js?v=12';
-import { generate } from '../js/engine/generator.js?v=12';
+import { square, OUTSIDE } from '../js/engine/grids.js?v=13';
+import { Solver, LINE, CROSS, IN, OUT, UNKNOWN, EASY } from '../js/engine/solver.js?v=13';
+import { generate } from '../js/engine/generator.js?v=13';
 
 export const LEVELS = [
   { level: 1, name: 'Very easy', ja: { name: '入門' }, it: { name: 'Facilissimo' } },
