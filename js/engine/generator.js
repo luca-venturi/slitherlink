@@ -5,12 +5,12 @@
 // solver gets stuck;  3. hide every clue that is not needed;  4. check that the
 // level below cannot solve it (else try another loop). Level 5 starts from a
 // minimal level-4 puzzle and keeps hiding clues while the solution stays unique.
-import { makeGrid } from './grids.js?v=9';
-import { cluesFor, loopEdges, randomLoop } from './loops.js?v=9';
-import { Rng } from './rng.js?v=9';
+import { makeGrid } from './grids.js?v=12';
+import { cluesFor, loopEdges, randomLoop } from './loops.js?v=12';
+import { Rng } from './rng.js?v=12';
 import {
   HARD, UNKNOWN, VERY_EASY, VERY_HARD, CONTRADICTION, SEARCH_LIMIT, Solver, grade, search, solvable,
-} from './solver.js?v=9';
+} from './solver.js?v=12';
 
 export const MAX_NODES = 1500; // backtracking budget per uniqueness check
 export const OPEN_LIMIT = 120; // level 5: max undecided edges left by level 4 after hiding a clue

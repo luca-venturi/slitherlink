@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&family=Jost:wght@300;400;500&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=8">
+  <link rel="stylesheet" href="css/style.css?v=12">
   <link rel="stylesheet" href="css/art-themes.css?v=8">
   <script>
     // Apply the saved theme before the first paint (no flash of the wrong colours).
@@ -36,7 +36,7 @@
     } catch (e) { document.documentElement.dataset.theme = 'light'; }
   </script>
   <!-- Keep this version in sync with the module imports and worker URL in js/. -->
-  <script type="module" src="js/app.js?v=9"></script>
+  <script type="module" src="js/app.js?v=12"></script>
 </head>
 <body>
   <header class="topbar">
@@ -77,6 +77,7 @@
       <div class="solved" id="solved" hidden>
         <div class="banner">
           <h2 data-i18n="solved.title">Solved</h2>
+          <p class="solved-hints" id="solved-hints"></p>
           <p id="solved-question" data-i18n="solved.question">Play a new one?</p>
           <div class="row">
             <button class="btn primary" id="solved-new" data-i18n="solved.new">New game</button>
@@ -92,6 +93,7 @@
   <footer class="controls">
     <button class="btn" id="undo" data-i18n="btn.undo">Undo</button>
     <button class="btn" id="reset" data-i18n="btn.reset">Reset</button>
+    <button class="btn" id="hint" data-i18n="btn.hint" disabled>Hint</button>
     <button class="btn primary" id="new-game" data-i18n="btn.new">New game</button>
   </footer>
 

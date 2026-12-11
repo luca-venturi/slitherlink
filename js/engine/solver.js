@@ -7,7 +7,7 @@
 //   4 hard       chains of implications (lines + shading + loop closure) + global
 //                loop rules (including no premature loop of any length)
 //   5 very hard  backtracking search
-import { OUTSIDE } from './grids.js?v=9';
+import { OUTSIDE } from './grids.js?v=12';
 
 export const UNKNOWN = 0;
 export const LINE = 1;
@@ -303,7 +303,7 @@ export class Solver {
     for (let j = 0; j < corners.length; j++) this.narrowCorner(corners[j][0], seenCorner[j]);
   }
 
-  noPrematureLoops() {
+  noPrematureLoops(includeLong = this.level >= HARD) {
     const g = this.grid;
     const edges = this.edges;
     const parent = new Int32Array(g.numVertices);
@@ -335,7 +335,7 @@ export class Solver {
       const root = find(a);
       if (root !== find(b)) continue;
       const small = size[root] + 1 <= SMALL_LOOP;
-      if (!small && this.level < HARD) continue;
+      if (!small && !includeLong) continue;
       if (size[root] === total && this.closingSolves(e)) continue;
       this.setEdge(e, CROSS, small ? EASY : HARD);
       progress = true;

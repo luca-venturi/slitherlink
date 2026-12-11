@@ -4,7 +4,7 @@
   "description": "Static Slitherlink website with no build step.",
   "type": "module",
   "scripts": {
-    "test": "node --test tools/web.test.mjs tools/browser.test.mjs",
+    "test": "node --test tools/web.test.mjs tools/hints.test.mjs tools/browser.test.mjs",
     "test:browser": "node --test tools/browser.test.mjs"
   },
   "devDependencies": {

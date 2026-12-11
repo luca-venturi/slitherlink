@@ -126,6 +126,116 @@ test('Cairo Daily and Practice open after an upgrade on the GitHub Pages project
   assert.deepEqual(errors, []);
 });
 
+test('Hint precomputes and replays a proved line without a popup', { timeout: 45_000 }, async (t) => {
+  const site = await serveProject(t);
+  const browser = await chromium.launch({ executablePath: process.env.SLITHERLINK_TEST_CHROMIUM });
+  t.after(() => browser.close());
+  const context = await browser.newContext({ colorScheme: 'light' });
+  await context.route('**/*', (route) => route.request().url().startsWith(site) ? route.continue() : route.abort());
+  const page = await context.newPage();
+  page.setDefaultTimeout(10_000);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'hardwareConcurrency', { value: 2 });
+    if (sessionStorage.getItem('slitherlink:playing')) return;
+    // This Hard puzzle has both lines and crosses deducible by counting.
+    const puzzle = { kind: 'square', rows: 5, cols: 5, clues: '.0..1.20..2..1.......11..', level: 4 };
+    localStorage.setItem('slitherlink:game', JSON.stringify({ puzzle, marks: '0'.repeat(60), history: [] }));
+    sessionStorage.setItem('slitherlink:playing', 'practice');
+  });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await Promise.all([
+    page.waitForEvent('worker', (worker) => new URL(worker.url()).pathname.endsWith('/js/hint-worker.js')),
+    page.goto(site),
+  ]);
+
+  const hint = page.getByRole('button', { name: 'Hint', exact: true });
+  const undo = page.locator('#undo');
+  const preview = page.locator('#board .hint-preview');
+  const toast = page.locator('#toast');
+  const placed = page.locator('#board .edge.on, #board .cross.on');
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('slitherlink:game')));
+  const readHint = async () => {
+    // A stroked horizontal SVG line can have a zero-height layout box.
+    await preview.waitFor({ state: 'attached' });
+    const shown = await preview.evaluate((group) => {
+      const line = group.querySelector('.hint-line');
+      return {
+        edge: group.dataset.hintEdge,
+        drewLine: Boolean(line && getComputedStyle(line).stroke !== 'none'),
+        drewCross: Boolean(group.querySelector('.hint-cross, .cross')),
+      };
+    });
+    assert.equal(shown.drewLine, true);
+    assert.equal(shown.drewCross, false);
+    return shown.edge;
+  };
+  const before = await saved();
+  assert.deepEqual(before.hintedEdges, []);
+
+  await hint.click();
+  const first = await readHint();
+  assert.equal(first, '20');
+  assert.equal(await toast.isVisible(), false);
+  await preview.waitFor({ state: 'detached' });
+  assert.equal(await toast.isVisible(), false);
+  await hint.click();
+  assert.equal(await readHint(), first);
+  assert.equal(await placed.count(), 0);
+  assert.equal(await undo.isDisabled(), true);
+  assert.deepEqual(await saved(), { ...before, hintedEdges: [Number(first)] });
+
+  const point = await page.locator('#board .edge').nth(Number(first)).evaluate((line) => {
+    const x = (line.x1.baseVal.value + line.x2.baseVal.value) / 2;
+    const y = (line.y1.baseVal.value + line.y2.baseVal.value) / 2;
+    return new DOMPoint(x, y).matrixTransform(line.getScreenCTM()).toJSON();
+  });
+  await page.mouse.click(point.x, point.y);
+  assert.equal(await preview.count(), 0);
+  assert.equal(await placed.count(), 1);
+  assert.equal(await undo.isEnabled(), true);
+  const afterMove = await saved();
+  assert.equal(afterMove.marks[Number(first)], '1');
+  assert.equal(afterMove.history.length, 1);
+  assert.deepEqual(afterMove.hintedEdges, [Number(first)]);
+  await hint.click();
+  const second = await readHint();
+  assert.notEqual(second, first);
+  const hintedEdges = (await saved()).hintedEdges;
+  assert.equal(hintedEdges.length, 2);
+  assert.deepEqual(new Set(hintedEdges), new Set([Number(first), Number(second)]));
+
+  // A Very Hard puzzle with its tier 1–9 deductions already marked.
+  await page.evaluate(() => {
+    const puzzle = { kind: 'square', rows: 5, cols: 5, clues: '.2..23.2.311.......1.2..3', level: 5 };
+    const marks = '000000000010000000100000011220000000220000000212100000212111';
+    localStorage.setItem('slitherlink:game', JSON.stringify({ puzzle, marks, history: [] }));
+  });
+  await page.reload();
+  await page.locator('#caption').filter({ hasText: 'Very hard' }).waitFor();
+  await hint.click();
+  assert.equal(await readHint(), '0');
+  assert.equal(await toast.isVisible(), false);
+  await preview.waitFor({ state: 'detached' });
+  assert.equal(await toast.isVisible(), false);
+  assert.equal(await undo.isDisabled(), true);
+
+  const almostSolved = await saved();
+  assert.deepEqual(almostSolved.hintedEdges, [0]);
+  // Carry forward the hint on this puzzle and leave only that line unplaced.
+  almostSolved.marks = '022112112212111211112121211222121222222121112212121121212111';
+  await page.evaluate((data) => {
+    localStorage.setItem('slitherlink:game', JSON.stringify(data));
+  }, almostSolved);
+  await page.reload();
+  await hint.click();
+  assert.equal(await readHint(), '0');
+  assert.deepEqual((await saved()).hintedEdges, [0]);
+  await page.keyboard.press('q');
+  await page.locator('#solved-hints').filter({ hasText: 'Hints used · 1' }).waitFor();
+  assert.deepEqual(errors, []);
+});
+
 async function checkRomaArtwork(page) {
   const artwork = await page.evaluate(async () => {
     const style = getComputedStyle(document.body, '::before');

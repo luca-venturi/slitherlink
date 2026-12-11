@@ -1,12 +1,13 @@
 // SVG view of a board: draws dots, clues and marks, and turns pointer input
 // into actions. Works for any planar grid.
-import { LINE, CROSS } from './game.js?v=9';
+import { EMPTY, LINE, CROSS } from './game.js?v=12';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const PAD = 0.6; // margin around the board, in edge lengths
 const CROSS_SIZE = 0.08;
 const DOT_RADIUS = 0.045;
 const CLUE_SIZE = 0.46;
+const HINT_DURATION = 1200;
 
 // The board's extent in edge lengths, margin included: { minX, minY, w, h }.
 export function extent(grid) {
@@ -22,6 +23,10 @@ function el(name, attrs = {}, parent = null) {
   for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
   if (parent) parent.appendChild(node);
   return node;
+}
+
+function crossPath(x, y, size) {
+  return `M${x - size} ${y - size}L${x + size} ${y + size}M${x - size} ${y + size}L${x + size} ${y - size}`;
 }
 
 function distanceToSegment(px, py, [ax, ay], [bx, by]) {
@@ -45,6 +50,8 @@ export class BoardView {
     this.selected = -1; // selected edge
     this.head = -1; // the end of the selected edge that arrow keys move from
     this.locked = false;
+    this.hintEl = null;
+    this.hintTimer = null;
     this.touches = new Set(); // active touch pointers
     this.tap = null; // { id, x, y } for a touch that may become a tap
     if (this.interactive) {
@@ -59,6 +66,7 @@ export class BoardView {
 
   // ---- drawing -------------------------------------------------------------
   load(game) {
+    this.clearHint();
     this.game = game;
     this.selected = -1;
     this.head = -1;
@@ -103,10 +111,9 @@ export class BoardView {
       this.edgeEls.push(el('line', { class: 'edge', x1, y1, x2, y2 }, edges));
       const mx = (x1 + x2) / 2;
       const my = (y1 + y2) / 2;
-      const s = CROSS_SIZE;
       this.crossEls.push(el('path', {
         class: 'cross',
-        d: `M${mx - s} ${my - s}L${mx + s} ${my + s}M${mx - s} ${my + s}L${mx + s} ${my - s}`,
+        d: crossPath(mx, my, CROSS_SIZE),
       }, crosses));
     });
 
@@ -172,8 +179,37 @@ export class BoardView {
 
   setLocked(locked) {
     this.locked = locked;
-    if (locked) this.setHover(-1);
+    if (locked) {
+      this.clearHint();
+      this.setHover(-1);
+    }
     this.drawSelection();
+  }
+
+  // ---- hint preview --------------------------------------------------------
+  clearHint() {
+    clearTimeout(this.hintTimer);
+    this.hintTimer = null;
+    this.hintEl?.remove();
+    this.hintEl = null;
+  }
+
+  showHint(edge) {
+    this.clearHint();
+    if (this.locked || this.game?.marks[edge] !== EMPTY) return false;
+
+    // A fresh group restarts the preview even when the hinted edge is the same.
+    const hint = el('g', {
+      class: 'hint-preview', 'aria-hidden': 'true', 'data-hint-edge': edge,
+    }, this.svg);
+    hint.style.setProperty('--hint-duration', `${HINT_DURATION}ms`);
+    this.placeLine(el('line', { class: 'hint-highlight' }, hint), edge);
+    this.placeLine(el('line', { class: 'hint-line' }, hint), edge);
+
+    this.hintEl = hint;
+    hint.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    this.hintTimer = setTimeout(() => this.clearHint(), HINT_DURATION);
+    return true;
   }
 
   // ---- selection -----------------------------------------------------------

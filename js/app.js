@@ -5,13 +5,13 @@
 // for everyone on the same day) and practice ones (random, made on the fly). Opening the site shows today's 10 x 10 Medium daily; a reload (or
 // coming back from the Difficulty page) shows the game being played, with its
 // progress. Each kind keeps its own saved progress.
-import { PREBUILT } from './puzzles.js?v=9';
-import { Game, LINE, CROSS, EMPTY } from './game.js?v=9';
-import { setLanguage, t, language } from './i18n.js?v=9';
-import { BoardView, extent } from './board.js?v=9';
-import { makeGrid } from './engine/grids.js?v=9';
-import { PuzzleStock } from './generator-client.js?v=9';
-import { SIZES, SHAPES, puzzleSpec, displaySize, isPuzzleSize, today, dailySeed, dailyKey, dailyFromMark, stockTargets } from './daily.js?v=9';
+import { PREBUILT } from './puzzles.js?v=12';
+import { Game, LINE, CROSS, EMPTY } from './game.js?v=12';
+import { setLanguage, t, language } from './i18n.js?v=12';
+import { BoardView, extent } from './board.js?v=12';
+import { makeGrid } from './engine/grids.js?v=12';
+import { PuzzleStock } from './generator-client.js?v=12';
+import { SIZES, SHAPES, puzzleSpec, displaySize, isPuzzleSize, today, dailySeed, dailyKey, dailyFromMark, stockTargets } from './daily.js?v=12';
 
 const PRACTICE_KEY = 'slitherlink:game'; // the practice game (named before dailies existed)
 const DAILY_KEY = 'slitherlink:daily'; // today's daily games, by shape, size and level
@@ -30,9 +30,12 @@ const ui = {
   stage: $('.stage'),
   wrap: $('#board-wrap'),
   solved: $('#solved'),
+  solvedHints: $('#solved-hints'),
   busy: $('#busy'),
+  toast: $('#toast'),
   undo: $('#undo'),
   reset: $('#reset'),
+  hint: $('#hint'),
   newGame: $('#new-game'),
   menuButton: $('#menu-button'),
   menu: $('#menu-list'),
@@ -109,6 +112,7 @@ function describe(puzzle) {
 }
 
 function start(newGame) {
+  clearHint();
   game = newGame;
   view.load(game);
   sizeBoard(game.puzzle.kind, game.puzzle.rows);
@@ -118,7 +122,7 @@ function start(newGame) {
   clearTimeout(solvedTimer);
   setHash(game.puzzle);
   if (game.solved) showSolved(false);
-  update();
+  update(0);
   refreshStock(); // replace what was taken; a daily once played needs no copy
 }
 
@@ -160,8 +164,10 @@ function setBusy(on) {
   else ui.busy.hidden = true;
   ui.newGame.disabled = on;
   if (on) {
+    clearHint();
     ui.undo.disabled = true;
     ui.reset.disabled = true;
+    ui.hint.disabled = true;
   } else if (game) {
     update();
   }
@@ -196,12 +202,12 @@ async function playGenerated(spec, seed = null, extra = null) {
 
 let toastTimer = 0;
 
-function toast(text) {
-  const box = $('#toast');
-  box.textContent = text;
-  box.hidden = false;
+function toast(text, kind = '') {
+  ui.toast.textContent = text;
+  ui.toast.dataset.kind = kind;
+  ui.toast.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { box.hidden = true; }, 4000);
+  toastTimer = setTimeout(() => { ui.toast.hidden = true; }, 4000);
 }
 
 // Run a change on the game; redraw the given edges (or everything) if it worked.
@@ -209,16 +215,19 @@ function apply(change, edges = null) {
   if (!game || game.solved || generating) return;
   const result = change();
   if (!result) return;
+  clearHint();
   view.refreshEdges(Array.isArray(result) ? result : edges);
   update();
   if (game.solved) showSolved(true);
 }
 
-function update() {
+function update(hintDelay = 160) {
   ui.undo.disabled = !game.canUndo;
   ui.reset.disabled = game.solved || game.isEmpty;
+  ui.hint.disabled = game.solved || generating;
   view.setLocked(game.solved);
   saveGame(game);
+  prepareHint(hintDelay);
 }
 
 function saveGame(g) {
@@ -243,6 +252,7 @@ function showSolved(fresh) {
   view.clearSelection();
   view.setLocked(true);
   showCaption();
+  showHintsUsed();
   const question = $('#solved-question');
   question.dataset.i18n = game.puzzle.daily ? 'solved.daily' : 'solved.question';
   question.textContent = t(question.dataset.i18n);
@@ -306,7 +316,7 @@ document.addEventListener('keydown', (ev) => {
   const mod = ev.ctrlKey || ev.metaKey;
   if (mod && ev.key.toLowerCase() === 'z' && !ev.shiftKey) {
     ev.preventDefault();
-    apply(() => game.undo() || true);
+    if (game.canUndo) apply(() => game.undo() || true);
     return;
   }
   if (mod || ev.altKey) return;
@@ -338,6 +348,7 @@ document.addEventListener('keydown', (ev) => {
 
 ui.undo.addEventListener('click', () => apply(() => game.undo() || true));
 ui.reset.addEventListener('click', () => apply(() => game.reset()));
+ui.hint.addEventListener('click', () => requestHint(true));
 ui.newGame.addEventListener('click', () => openPanel());
 $('#solved-new').addEventListener('click', () => openPanel());
 $('#solved-close').addEventListener('click', () => { ui.solved.hidden = true; });
@@ -347,6 +358,93 @@ function cancelGeneration() {
   stock.stopWaiting();
   setBusy(false);
   if (!game) start(fallbackGame()); // cancelled the daily on opening
+}
+
+// ---- hints -------------------------------------------------------------------
+
+let hintWorker = null;
+let hintResult = null;
+let hintRequest = null;
+let hintTimer = 0;
+
+function stopHintSearch() {
+  hintWorker?.terminate();
+  hintWorker = null;
+  hintRequest = null;
+  ui.hint.removeAttribute('aria-busy');
+}
+
+function hideHintToast() {
+  if (ui.toast.dataset.kind !== 'hint') return;
+  ui.toast.hidden = true;
+  clearTimeout(toastTimer);
+}
+
+function clearHint() {
+  clearTimeout(hintTimer);
+  if (hintRequest) stopHintSearch();
+  hintResult = null;
+  view.clearHint();
+  hideHintToast();
+}
+
+// Prepare the first hint when a board loads. After edits, wait for the player
+// to pause so a run of quick marks doesn't launch a search for every position.
+function prepareHint(delay) {
+  if (game.solved || generating || hintResult || hintRequest) return;
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => requestHint(false), delay);
+}
+
+function showHint(result) {
+  if (openOverlay()) return;
+  if (result.status !== 'move') {
+    toast(t(`hint.${result.status}`), 'hint');
+    return;
+  }
+  hideHintToast();
+  if (view.showHint(result.edge) && game.recordHint(result.edge)) saveGame(game);
+}
+
+function requestHint(reveal) {
+  if (!game || game.solved || generating) return;
+  clearTimeout(hintTimer);
+  if (hintResult) {
+    if (reveal) showHint(hintResult);
+    return;
+  }
+  if (reveal) ui.hint.setAttribute('aria-busy', 'true');
+  if (hintRequest) {
+    if (reveal) hintRequest.reveal = true;
+    return;
+  }
+
+  const request = { reveal };
+  hintRequest = request;
+  const fail = () => {
+    stopHintSearch();
+    if (request.reveal) showHint({ status: 'unavailable' });
+  };
+  try {
+    const worker = hintWorker ??= new Worker(new URL('./hint-worker.js?v=12', import.meta.url), { type: 'module' });
+    worker.onmessage = ({ data }) => {
+      if (hintRequest !== request) return;
+      hintRequest = null;
+      ui.hint.removeAttribute('aria-busy');
+      hintResult = data;
+      if (request.reveal) showHint(data);
+    };
+    worker.onerror = (event) => {
+      if (worker !== hintWorker) return;
+      event.preventDefault();
+      if (hintRequest === request) fail();
+      else stopHintSearch();
+    };
+    const { kind, rows, cols, clues, level } = game.puzzle;
+    worker.postMessage({ kind, rows, cols, clues, level, marks: game.marks });
+  } catch {
+    fail();
+  }
 }
 
 // ---- new game panel ------------------------------------------------------------
@@ -504,11 +602,18 @@ function applyTheme(theme) {
   });
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = getComputedStyle(root).getPropertyValue('--bg').trim();
-  if (game) showCaption();
+  if (game) {
+    showCaption();
+    if (game.solved) showHintsUsed();
+  }
 }
 
 function showCaption() {
   ui.caption.textContent = describe(game.puzzle) + (game.solved ? ` · ${t('caption.solved')}` : '');
+}
+
+function showHintsUsed() {
+  ui.solvedHints.textContent = t('solved.hints').replace('{count}', game.hintsUsed);
 }
 
 themeChoices.forEach((b) => {

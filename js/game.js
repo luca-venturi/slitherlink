@@ -1,5 +1,5 @@
-// The state of one game: the puzzle, the player's marks and the undo history.
-import { makeGrid, OUTSIDE } from './engine/grids.js?v=9';
+// The state of one game: the puzzle, the player's marks, hints and undo history.
+import { makeGrid, OUTSIDE } from './engine/grids.js?v=12';
 
 export const EMPTY = 0;
 export const LINE = 1;
@@ -18,6 +18,7 @@ export class Game {
     if (this.clues.length !== this.grid.numFaces) throw new Error('clues do not match the board');
     this.marks = new Uint8Array(this.grid.numEdges);
     this.history = []; // [edge, before, after] or { reset: Uint8Array(before) }
+    this.hintedEdges = new Set();
     this.solved = false;
   }
 
@@ -66,6 +67,17 @@ export class Game {
 
   get isEmpty() {
     return this.marks.every((m) => m === EMPTY);
+  }
+
+  // Each revealed edge counts once for this puzzle, including after undo or reset.
+  recordHint(edge) {
+    if (!Number.isInteger(edge) || edge < 0 || edge >= this.grid.numEdges || this.hintedEdges.has(edge)) return false;
+    this.hintedEdges.add(edge);
+    return true;
+  }
+
+  get hintsUsed() {
+    return this.hintedEdges.size;
   }
 
   // One closed loop that satisfies every clue. Crosses play no role.
@@ -159,6 +171,7 @@ export class Game {
       puzzle: this.puzzle,
       marks: Array.from(this.marks).join(''),
       history: this.history.slice(-500).map((a) => (Array.isArray(a) ? a : { reset: Array.from(a.reset).join('') })),
+      hintedEdges: [...this.hintedEdges],
     };
   }
 
@@ -171,6 +184,9 @@ export class Game {
       game.history = data.history
         .map((a) => (Array.isArray(a) ? a : { reset: Uint8Array.from(a.reset, Number) }))
         .filter((a) => (Array.isArray(a) ? a[0] < game.marks.length : a.reset.length === game.marks.length));
+    }
+    if (Array.isArray(data.hintedEdges)) {
+      for (const edge of data.hintedEdges) game.recordHint(edge);
     }
     game.solved = game.checkSolved();
     return game;

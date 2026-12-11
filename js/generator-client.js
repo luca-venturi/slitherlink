@@ -4,7 +4,7 @@
 // generated before anything else. The stock is kept in localStorage, so a
 // reload finds it full. Without module workers, puzzles are made on the main
 // thread when asked for, and nothing is made in the background.
-const workerUrl = new URL('./worker.js?v=9', import.meta.url);
+const workerUrl = new URL('./worker.js?v=12', import.meta.url);
 // A few workers fill the stock in parallel, leaving a core for the page.
 const WORKERS = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
 const MAX_EXTRA = 2; // extra workers for a player kept waiting while all are busy
@@ -26,7 +26,7 @@ export const stockKey = (s, seed = null) =>
 const isSeeded = (key) => key.split(':').length > 3;
 
 function generateHere(settings, seed) {
-  return import('./engine/generator.js?v=9').then(({ generate }) =>
+  return import('./engine/generator.js?v=12').then(({ generate }) =>
     generate(settings.kind, settings.rows, settings.cols, settings.level, seed === null ? randomSeed() : seed));
 }
 

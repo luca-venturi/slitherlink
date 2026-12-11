@@ -1,7 +1,7 @@
 // Draws docs/difficulty.html from docs/tiers.js: the staircase of tiers per
 // level, then one card per tier with its examples (checked by the solver).
 // The head script sets the language for the selected theme.
-import { LEVELS, TIERS, EXAMPLES, analyse } from './tiers.js?v=9';
+import { LEVELS, TIERS, EXAMPLES, analyse } from './tiers.js?v=12';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const PAD = 0.62; // room around the dots of a mini board

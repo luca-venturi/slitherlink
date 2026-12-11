@@ -39,6 +39,11 @@ repository root). The empty `.nojekyll` file tells GitHub Pages to serve files a
   (press again to erase), **Backspace/Delete** erases, **Ctrl/⌘+Z** undoes.
 * Only lines count: the puzzle is solved when the lines form one loop matching
   every number. Crosses are notes for yourself.
+* **Hint** briefly previews a missing line using the lowest tier that can prove
+  one at the puzzle's difficulty. Your marks stay in place, and the same board
+  position gives the same hint. On Very Hard, Tier 10 can prove a line by ruling
+  out every valid completion with an × on that edge. If the search reaches its
+  limit, the game gives no move. The solved screen counts each hinted line once.
 * Two kinds of puzzle:
   * **Daily**: one per shape, size and difficulty, generated when the site opens.
     Its seed depends only on the local date, so everyone gets the same puzzle on the

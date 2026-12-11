@@ -5,9 +5,9 @@
 // that level on. docs/difficulty.html shows the result; tools/check-tiers.mjs
 // runs the same check from Node.
 
-import { square, OUTSIDE } from '../js/engine/grids.js?v=9';
-import { Solver, LINE, CROSS, IN, OUT, UNKNOWN, EASY, MEDIUM } from '../js/engine/solver.js?v=9';
-import { generate } from '../js/engine/generator.js?v=9';
+import { square, OUTSIDE } from '../js/engine/grids.js?v=12';
+import { Solver, LINE, CROSS, IN, OUT, UNKNOWN, EASY } from '../js/engine/solver.js?v=12';
+import { generate } from '../js/engine/generator.js?v=12';
 
 export const LEVELS = [
   { level: 1, name: 'Very easy', ja: { name: '入門' }, it: { name: 'Facilissimo' } },
@@ -328,16 +328,7 @@ export function solverWithout(grid, clues, level, tier) {
     case 8: {
       // the loop as a whole: connectivity, and early loops longer than SMALL_LOOP
       solver.loopConnectivity = off;
-      const loops = Solver.prototype.noPrematureLoops;
-      solver.noPrematureLoops = function smallLoopsOnly() {
-        const actual = this.level;
-        this.level = Math.min(actual, MEDIUM);
-        try {
-          return loops.call(this);
-        } finally {
-          this.level = actual;
-        }
-      };
+      solver.noPrematureLoops = () => Solver.prototype.noPrematureLoops.call(solver, false);
       break;
     }
     case 9: solver.regionConnectivity = off; break;
