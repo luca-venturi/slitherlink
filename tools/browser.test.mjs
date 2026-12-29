@@ -412,3 +412,54 @@ test('the theme menu stacks vertically and artwork themes follow their preferenc
   }
   assert.deepEqual(errors, []);
 });
+
+test('Quick taps on a zoomed phone draw edges without triggering double-tap zoom', { timeout: 45_000 }, async (t) => {
+  const site = await serveProject(t);
+  const browser = await chromium.launch({ executablePath: process.env.SLITHERLINK_TEST_CHROMIUM });
+  t.after(() => browser.close());
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await context.route('**/*', (route) => route.request().url().startsWith(site) ? route.continue() : route.abort());
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    const puzzle = { kind: 'square', rows: 5, cols: 5, clues: '3' + '.'.repeat(24), level: 1 };
+    localStorage.setItem('slitherlink:game', JSON.stringify({ puzzle, marks: '0'.repeat(60), history: [] }));
+    sessionStorage.setItem('slitherlink:playing', 'practice');
+    window.touchEnds = [];
+    window.addEventListener('touchend', (ev) => window.touchEnds.push(ev.defaultPrevented));
+  });
+  await page.goto(site);
+  await page.locator('#board .clue').waitFor();
+
+  const cdp = await context.newCDPSession(page);
+  const scale = () => page.evaluate(() => visualViewport.scale);
+  await cdp.send('Input.synthesizePinchGesture', { x: 195, y: 400, scaleFactor: 2 });
+  const zoomed = await scale();
+  assert.ok(zoomed > 1.5, 'pinching should still zoom, got ' + zoomed);
+  assert.equal(await page.locator('#board .edge.on').count(), 0, 'pinching should not draw');
+
+  // Two edges of the same cell, tapped quickly one after the other.
+  await page.evaluate(() => { window.touchEnds = []; });
+  const points = await page.locator('#board .edge').evaluateAll((edges) => {
+    const view = visualViewport;
+    return edges.map((edge) => {
+      const a = edge.getBoundingClientRect();
+      return { x: a.x + a.width / 2 - view.offsetLeft, y: a.y + a.height / 2 - view.offsetTop };
+    }).filter((p) => p.x > 20 && p.y > 20 && p.x < view.width - 20 && p.y < view.height - 20).slice(0, 2);
+  });
+  assert.equal(points.length, 2);
+  for (const point of points) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  }
+  assert.equal(await page.locator('#board .edge.on').count(), 2);
+  assert.equal(await page.locator('#board .edge.on').count(), 2);
+  assert.deepEqual(await page.evaluate(() => window.touchEnds), [true, true]);
+  assert.equal(await scale(), zoomed);
+  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).touchAction), 'manipulation');
+
+  // Tapping the board still closes the menu although no click follows.
+  await page.evaluate(() => document.querySelector('#menu-button').click());
+  await page.evaluate(() => document.querySelector('#board').dispatchEvent(
+    new Event('touchend', { bubbles: true, cancelable: true })));
+  assert.equal(await page.locator('#menu-list').isHidden(), true);
+});

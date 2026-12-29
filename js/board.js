@@ -1,6 +1,6 @@
 // SVG view of a board: draws dots, clues and marks, and turns pointer input
 // into actions. Works for any planar grid.
-import { EMPTY, LINE, CROSS } from './game.js?v=15';
+import { EMPTY, LINE, CROSS } from './game.js?v=16';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const PAD = 0.6; // margin around the board, in edge lengths
@@ -59,6 +59,12 @@ export class BoardView {
       svg.addEventListener('pointercancel', (ev) => this.pointerUp(ev, true));
       svg.addEventListener('pointerdown', (ev) => this.pointerDown(ev));
       svg.addEventListener('pointermove', (ev) => this.pointerMove(ev));
+      // On a zoomed page iOS Safari takes two quick taps for a double tap and zooms
+      // out, and it does not always honour touch-action. Cancelling touchend stops
+      // that; pinching and scrolling are untouched. No click event follows a tap.
+      svg.addEventListener('touchend', (ev) => {
+        if (ev.cancelable) ev.preventDefault();
+      }, { passive: false });
       svg.addEventListener('pointerleave', () => this.setHover(-1));
       svg.addEventListener('contextmenu', (ev) => ev.preventDefault());
     }
