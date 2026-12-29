@@ -5,13 +5,13 @@
 // for everyone on the same day) and practice ones (random, made on the fly). Opening the site shows today's 10 x 10 Medium daily; a reload (or
 // coming back from the Difficulty page) shows the game being played, with its
 // progress. Each kind keeps its own saved progress.
-import { PREBUILT } from './puzzles.js?v=15';
-import { Game, LINE, CROSS, EMPTY } from './game.js?v=15';
-import { setLanguage, t, language } from './i18n.js?v=15';
-import { BoardView, extent } from './board.js?v=15';
-import { makeGrid } from './engine/grids.js?v=15';
-import { PuzzleStock } from './generator-client.js?v=15';
-import { SIZES, SHAPES, puzzleSpec, displaySize, isPuzzleSize, today, dailySeed, dailyKey, dailyFromMark, stockTargets } from './daily.js?v=15';
+import { PREBUILT } from './puzzles.js?v=16';
+import { Game, LINE, CROSS, EMPTY } from './game.js?v=16';
+import { setLanguage, t, language } from './i18n.js?v=16';
+import { BoardView, extent } from './board.js?v=16';
+import { makeGrid } from './engine/grids.js?v=16';
+import { PuzzleStock } from './generator-client.js?v=16';
+import { SIZES, SHAPES, puzzleSpec, displaySize, isPuzzleSize, today, dailySeed, dailyKey, dailyFromMark, stockTargets } from './daily.js?v=16';
 
 const PRACTICE_KEY = 'slitherlink:game'; // the practice game (named before dailies existed)
 const DAILY_KEY = 'slitherlink:daily'; // today's daily games, by shape, size and level
@@ -426,7 +426,7 @@ function requestHint(reveal) {
     if (request.reveal) showHint({ status: 'unavailable' });
   };
   try {
-    const worker = hintWorker ??= new Worker(new URL('./hint-worker.js?v=15', import.meta.url), { type: 'module' });
+    const worker = hintWorker ??= new Worker(new URL('./hint-worker.js?v=16', import.meta.url), { type: 'module' });
     worker.onmessage = ({ data }) => {
       if (hintRequest !== request) return;
       hintRequest = null;
@@ -548,6 +548,10 @@ ui.menuButton.addEventListener('click', (ev) => {
 
 document.addEventListener('click', (ev) => {
   if (!ui.menu.hidden && !ui.menu.contains(ev.target)) closeMenu();
+});
+// The board cancels touchend, so tapping it sends no click.
+$('#board').addEventListener('touchend', () => {
+  if (!ui.menu.hidden) closeMenu();
 });
 
 ui.menu.addEventListener('click', (ev) => {
